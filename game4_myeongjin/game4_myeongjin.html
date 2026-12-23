@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1730">
+<title>도난: 사라진 별</title>
+<meta name="claude:search" content="가로형 16:9 픽셀 그래픽 추리 어드벤처 게임. 스마트폰 가로 화면에서 가상 조이스틱과 터치 버튼으로 학생을 움직여 학교 축제를 탐색하고, 인물과 대화하며 단서를 모아 사라진 별 트로피 사건을 추리한다. 16비트 레트로 RPG 스타일의 가을 축제 분위기.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<link rel="stylesheet" href="style.css">
+<style>
+/* 축제 대문으로 돌아가기 버튼 (타이틀 · 일시정지 · 사건 보고서 · 게임 종료 화면) */
+a.gateA { color: #f4ecdf; text-decoration: none; display: flex; align-items: center; justify-content: center; font-family: inherit; cursor: pointer; touch-action: manipulation; }
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="cv" width="960" height="540"></canvas>
+
+  <!-- 인게임 HUD -->
+  <div id="hud" class="hidden">
+    <div id="quest" class="panel">
+      <div class="q-title"><span id="questStage"></span><span id="progress"></span></div>
+      <div class="q-obj" id="questText"></div>
+    </div>
+    <div id="topBtns">
+      <button id="btnNote" class="hbtn"><i class="ico ico-note"></i><span>수첩</span><em id="noteNew" class="badge hidden">NEW</em></button>
+      <button id="btnPause" class="hbtn"><i class="ico ico-pause"></i><span>일시정지</span></button>
+      <button id="btnSettings" class="hbtn"><i class="ico ico-gear"></i><span>설정</span></button>
+    </div>
+    <div id="joyZone"></div>
+    <div id="joy"><div id="joyKnob"></div></div>
+    <div id="actHint" class="hidden"></div>
+    <button id="btnAct"><i id="actIco" class="ico ico-search"></i><span id="actLabel">조사</span></button>
+    <button id="btnRun" aria-label="달리기 버튼"><span class="run-ico">»</span><span>달리기</span></button>
+    <!-- 처음 하는 조작 안내: 실제 버튼 옆에 한 단계씩(직접 해 보면 다음으로) -->
+    <div id="guide" class="hidden" role="status"><b id="guideT"></b><p id="guideD"></p><div class="g-foot"><span id="guideN"></span><button class="mbtn" id="guideNext">다음</button></div></div>
+  </div>
+
+  <div id="locToast" class="hidden"></div>
+  <div id="clueToast" class="hidden"><i class="ico ico-star"></i><div><small>단서 발견!</small><b id="clueToastTitle"></b></div></div>
+  <div id="flyStar" class="hidden"><i class="ico ico-star"></i></div>
+
+  <!-- 대화창 -->
+  <div id="dialog" class="hidden">
+    <canvas id="portrait" width="64" height="64"></canvas>
+    <div class="d-body">
+      <div id="dName">이름</div>
+      <div id="dText"></div>
+      <div id="dChoices"></div>
+    </div>
+    <div id="dNext">▼</div>
+  </div>
+
+  <!-- 수첩 -->
+  <div id="notebook" class="modal hidden">
+    <div class="book">
+      <div class="book-head">
+        <div class="tabs">
+          <button data-tab="case" class="tab">사건</button>
+          <button data-tab="clues" class="tab on">증거 <em id="tabClueNew" class="badge hidden">NEW</em></button>
+          <button data-tab="people" class="tab">진술</button>
+          <button data-tab="time" class="tab">시간표</button>
+          <button data-tab="deduce" class="tab">추리</button>
+        </div>
+        <button class="close" id="noteClose">✕</button>
+      </div>
+      <div class="book-body">
+        <div id="tab-clues" class="tabpane">
+          <div id="clueList" class="scroll-y"></div>
+          <div id="clueDetail" class="scroll-y"></div>
+        </div>
+        <div id="tab-case" class="tabpane hidden"><div id="caseBoard" class="scroll-y"></div></div>
+        <div id="tab-people" class="tabpane hidden"><div id="peopleList" class="scroll-y"></div></div>
+        <div id="tab-time" class="tabpane hidden"><div id="timeBoard" class="scroll-y"></div></div>
+        <div id="tab-deduce" class="tabpane hidden"><div id="deduceBoard" class="scroll-y"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 최종 추리 -->
+  <div id="deduction" class="modal hidden">
+    <div class="ded-box panel">
+      <div class="ded-head"><span id="dedStep">질문 1 / 3</span><button class="close" id="dedClose">✕</button></div>
+      <h2 id="dedQ"></h2>
+      <div id="dedOpts" class="scroll-y"></div>
+      <div id="dedNav"></div>
+      <div id="dedFeedback" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- v13 증거 보여 주기 -->
+  <div id="evPick" class="modal hidden">
+    <div class="ev-box panel">
+      <div class="ded-head"><span id="evWho">보여 줄 것을 고르자</span><button class="close" id="evClose">✕</button></div>
+      <div id="evGrid" class="scroll-y"></div>
+    </div>
+  </div>
+
+  <!-- 일시정지 -->
+  <div id="pauseMenu" class="modal hidden">
+    <div class="menu panel">
+      <div class="g-title">도난: 사라진 별</div><h2>일시정지</h2>
+      <button class="mbtn" id="pmResume">계속하기</button>
+      <button class="mbtn" id="pmNote">수첩 보기</button>
+      <button class="mbtn" id="pmHelp">조작 안내</button>
+      <button class="mbtn" id="pmSettings">설정</button>
+      <button class="mbtn" id="pmTitle">저장하고 타이틀로</button>
+      <button class="mbtn danger" id="pmQuit">게임 종료</button>
+      <a class="mbtn gateA" id="pmHome" href="../index.html?lobby=1">⌂ 대문으로 (축제 게임 목록)</a>
+    </div>
+  </div>
+
+  <!-- 조작 안내(다시 보기) -->
+  <div id="help" class="modal hidden">
+    <div class="menu panel help-panel">
+      <h2>조작 안내</h2>
+      <div class="help-grid">
+        <div><i class="h-joy"></i><p><b>이동</b>화면 왼쪽을 누른 채 밀기</p></div>
+        <div><i class="h-run">»</i><p><b>달리기</b>움직이면서 [달리기] 누르고 있기</p></div>
+        <div><i class="ico ico-search"></i><p><b>조사 · 대화 · 이동</b>다가가서 밝아진 오른쪽 아래 버튼 누르기</p></div>
+        <div><i class="ico ico-talk"></i><p><b>대화 넘기기</b>대화창 누르기</p></div>
+        <div><i class="ico ico-note"></i><p><b>수첩</b>오른쪽 위 [수첩]. 목록은 위아래로 밀기</p></div>
+        <div><i class="ico ico-star"></i><p><b>미니게임</b>손가락으로 끌어 놓기, 카드는 누르기</p></div>
+      </div>
+      <button class="mbtn" id="helpClose">닫기</button>
+    </div>
+  </div>
+
+  <!-- 설정 -->
+  <div id="settings" class="modal hidden">
+    <div class="menu panel set-panel">
+      <div class="g-title">도난: 사라진 별</div><h2>설정</h2>
+      <div class="set-row"><span>효과음</span>
+        <div class="seg" id="setSound" data-key="sound" role="group" aria-label="효과음"><button data-v="1">켜기</button><button data-v="0">끄기</button></div>
+        <div class="seg seg-vol" id="setSfxVol" data-key="sfxVol" role="group" aria-label="효과음 볼륨"><button data-v="1">작게</button><button data-v="2">보통</button><button data-v="3">크게</button></div></div>
+      <div class="set-row"><span>배경음악</span>
+        <div class="seg" id="setBgm" data-key="bgm" role="group" aria-label="배경음악"><button data-v="1">켜기</button><button data-v="0">끄기</button></div>
+        <div class="seg seg-vol" id="setBgmVol" data-key="bgmVol" role="group" aria-label="배경음악 볼륨"><button data-v="1">작게</button><button data-v="2">보통</button><button data-v="3">크게</button></div></div>
+      <p class="set-note" id="bgmStatus"></p>
+      <div class="set-row"><span>텍스트 속도</span>
+        <div class="seg" id="setSpeed" data-key="speed" role="group" aria-label="텍스트 속도"><button data-v="0">느림</button><button data-v="1">보통</button><button data-v="2">빠름</button></div></div>
+      <div class="set-preview" id="setPreview"></div>
+      <div class="set-row"><span>조이스틱 크기</span>
+        <div class="seg" id="setJoy" data-key="joy" role="group" aria-label="조이스틱 크기"><button data-v="0">작게</button><button data-v="1">보통</button><button data-v="2">크게</button></div></div>
+      <p class="set-note">바꾸면 바로 저장됩니다.</p>
+      <div class="row2"><button class="mbtn danger" id="setReset">저장 데이터 초기화</button><button class="mbtn" id="setClose">닫기</button></div>
+    </div>
+  </div>
+
+  <!-- v10 도입부: 검은 화면 · 별의 상징 (새 게임 1회) -->
+  <!-- v12 도입부: 축제 전경 자막 · 건너뛰기 -->
+  <div id="festCaption" class="hidden" aria-live="polite"></div>
+  <button id="opSkip" class="mbtn hidden">건너뛰기 ▶▶</button>
+
+  <!-- v12 부스 미니게임(키링 만들기 · 분식 주문) -->
+  <div id="mini" class="modal hidden">
+    <div class="mini-box panel">
+      <div class="mini-head"><h2 id="miniTitle">미니게임</h2><p id="miniTip"></p><button class="mbtn" id="miniQuit">그만두기</button></div>
+      <div class="mini-body" id="miniBody"></div>
+      <div class="mini-foot"><p id="miniMsg"></p><div class="mini-btns" id="miniBtns"></div></div>
+    </div>
+  </div>
+
+  <!-- 확인창 -->
+  <div id="confirm" class="modal hidden">
+    <div class="menu panel">
+      <p id="confirmText"></p>
+      <p id="confirmSub" class="small hidden"></p>
+      <div class="row2"><button class="mbtn" id="confirmYes">예</button><button class="mbtn" id="confirmNo">아니요</button></div>
+    </div>
+  </div>
+
+  <!-- 안내 메시지 -->
+  <div id="notice" class="modal hidden">
+    <div class="menu panel">
+      <h2 id="noticeTitle"></h2>
+      <p id="noticeText"></p>
+      <button class="mbtn" id="noticeOk">확인</button>
+    </div>
+  </div>
+
+  <!-- 각인 문구 연출 -->
+  <div id="inscription" class="hidden">
+    <div class="ins-card"><small>별의 상징 · 밑면 각인</small><p id="insText"></p><span>— 1998년 가을, 함께한 모두가</span></div>
+  </div>
+
+  <!-- 결과 -->
+  <div id="result" class="modal hidden">
+    <div class="res-box panel">
+      <div class="g-title">도난: 사라진 별</div><h2>사건 보고서</h2>
+      <div class="report scroll-y">
+        <p id="rResult" class="r-result"></p>
+        <table><tr><th>플레이 시간</th><td id="rTime"></td><th>단서</th><td id="rClues"></td><th>핵심 단서</th><td id="rKeys"></td></tr></table>
+        <div id="rKeyList" class="rkeys"></div>
+        <div id="rVoices" class="rvoices"></div>
+        <p id="rClosing" class="rclosing"></p>
+      </div>
+      <div class="row2"><button class="mbtn" id="rAgain">다시 하기</button><button class="mbtn" id="rTitle">타이틀로</button><a class="mbtn gateA" id="rHome" href="../index.html?lobby=1">⌂ 대문으로</a></div>
+    </div>
+  </div>
+
+  <!-- 타이틀 -->
+  <div id="title">
+    <div class="t-shade"></div>
+    <div class="t-panel">
+      <div class="t-sub"><i class="ico ico-search"></i>2D 픽셀 추리 어드벤처</div>
+      <h1>도난: 사라진 별<span class="t-star">★</span></h1>
+      <p class="t-tag">가을 축제 날, 사라진 '별의 상징'을 찾아라</p>
+      <nav class="t-menu">
+        <button class="mbtn big" id="tStart">게임 시작</button>
+        <button class="mbtn big" id="tContinue">이어하기<small id="tSaveInfo"></small></button>
+        <button class="mbtn big" id="tSettings">설정</button>
+        <button class="mbtn big" id="tQuit">게임 종료</button>
+        <a class="mbtn big gateA" id="tHome" href="../index.html?lobby=1">⌂ 대문으로</a>
+      </nav>
+    </div>
+    <div class="t-help">화면 왼쪽을 누른 채 밀면 이동 &nbsp;·&nbsp; 오른쪽 아래 버튼으로 조사·대화·달리기</div>
+  </div>
+
+  <!-- 게임 종료 안내 -->
+  <div id="quitScreen" class="hidden">
+    <div class="menu panel">
+      <div class="g-title">도난: 사라진 별</div><h2>게임 종료</h2>
+      <p class="center">게임을 종료했습니다.<br>이 페이지를 닫아도 됩니다.</p>
+      <p class="center small" id="quitSaved"></p>
+      <button class="mbtn" id="qTitle">타이틀로 돌아가기</button>
+      <a class="mbtn gateA" id="qHome" href="../index.html?lobby=1">⌂ 대문으로 (축제 게임 목록)</a>
+    </div>
+  </div>
+
+  <div id="fade"></div>
+  <div id="loading">불러오는 중…</div>
+</div>
+
+<div id="rotate"><div><div class="phone"></div><p>기기를 <b>가로</b>로 돌려 주세요</p><small>이 게임은 가로 화면(16:9)에서 플레이합니다.</small></div></div>
+
+<script src="art.js"></script>
+<script src="story.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
