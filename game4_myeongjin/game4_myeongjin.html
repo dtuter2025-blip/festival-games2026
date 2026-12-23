@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="style.css">
 <style>
 /* 축제 대문으로 돌아가기 버튼 (타이틀 · 일시정지 · 사건 보고서 · 게임 종료 화면) */
+#btnHome { color: inherit; text-decoration: none; touch-action: manipulation; }
+#btnHome .homeIco { font-size: 26px; line-height: 28px; height: 28px; font-weight: normal; }
 a.gateA { color: #f4ecdf; text-decoration: none; display: flex; align-items: center; justify-content: center; font-family: inherit; cursor: pointer; touch-action: manipulation; }
 </style>
 </head>
@@ -29,6 +31,7 @@ a.gateA { color: #f4ecdf; text-decoration: none; display: flex; align-items: cen
       <button id="btnNote" class="hbtn"><i class="ico ico-note"></i><span>수첩</span><em id="noteNew" class="badge hidden">NEW</em></button>
       <button id="btnPause" class="hbtn"><i class="ico ico-pause"></i><span>일시정지</span></button>
       <button id="btnSettings" class="hbtn"><i class="ico ico-gear"></i><span>설정</span></button>
+      <a id="btnHome" class="hbtn" href="../index.html?lobby=1" aria-label="축제 게임 목록(대문)으로 돌아가기"><b class="homeIco" aria-hidden="true">⌂</b><span>대문으로</span></a>
     </div>
     <div id="joyZone"></div>
     <div id="joy"><div id="joyKnob"></div></div>
