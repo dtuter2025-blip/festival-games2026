@@ -916,7 +916,7 @@ function genFloor(){if(COOP.on&&!genFloor.inner){genFloor.inner=1;coopRngBegin('
     else{const X=cx,Y=cy+8;items.push({kind:'svc',svc:'altar',x:X,y:Y,warn:0});shopBlk.push([X-32,Y-18,X+32,Y+4],[X-76,Y-10,X-60,Y],[X+62,Y-10,X+78,Y])}}
   for(const r of rooms)if(r.type==='shop'){const [cx,cy]=center(r);
     for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)if(tile(x,y)>=5&&tile(x,y)<=8)setT(x,y,1); /* 상점 방은 장애물 없이 */
-    items.push({kind:'npc',x:cx,y:cy-34});shopBlk.push([cx-64,cy-80,cx+64,cy-26],[cx-110,cy-4,cx-88,cy+8]); /* 짐마차·모닥불은 못 지나감 */
+    items.push({kind:'npc',x:cx,y:cy-34});shopBlk.push([cx-110,cy-4,cx-88,cy+8]); /* 모닥불은 못 지나감 (짐마차는 뺐으니 판정도 뺌) */
     /* 진열대: 유물 1개(50코인) + 물약 */
     const used=new Set(),row=[];for(let k=0;k<SHOP.artSlots;k++){let gr,a,t=0;do{a=ARTIFACTS[ri(ARTIFACTS.length)];gr=GRADES.find(g=>g.id===a.g)}while(used.has(a.name)&&++t<30); /* 등급 확률 없이 전체 아티팩트에서 무작위 */used.add(a.name);row.push({kind:'shop',sku:'art',art:a,gr,stock:1})}
     {const ids=[];for(let k=0;k<SHOP.relicSlots;k++){const r=rollRelic(undefined,ids);ids.push(r.id);row.push({kind:'shop',sku:'relic',r,stock:1})}} /* 유물 3개 진열 */for(const g of SHOP.goods){if(g.id==='revive'&&(P.revBuys||0)>=REVIVE.max)continue;row.push({kind:'shop',sku:g.id,stock:g.stock??Infinity})}
@@ -5672,11 +5672,10 @@ function draw(){
         lbl(on?'저주받은 제단':'저주받은 제단 (사용함)',on?'#c58aff':'#8a80a3',Y-58)}
       if(near){ctx.globalAlpha=.5+.3*Math.sin(time*6);ctx.strokeStyle='#ffe066';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(X,Y+6,12,5,0,0,7);ctx.stroke();ctx.globalAlpha=1}}
     else if(it.kind==='npc'&&shopOk()){const I=SHOP_IMG,X=Math.round(it.x),Y=Math.round(it.y),mf=(time%4)>3.85?3:Math.floor(time*2.5)%3,bb=Math.round(Math.sin(time*1.6)*.6),ff=Math.floor(time*9)%4;
-      /* 방랑 상인 야영지: 짐마차 · 상인 · 모닥불 · 담요 */
+      /* 방랑 상인 야영지: 상인 · 모닥불 · 담요 */
       ctx.drawImage(I.rug,X-90,Y+22);
       {const gr=ctx.createRadialGradient(X-30,Y+10,40,X-30,Y+10,200);gr.addColorStop(0,'rgba(10,6,12,0)');gr.addColorStop(1,'rgba(10,6,12,.5)');ctx.fillStyle=gr;ctx.fillRect(X-240,Y-130,480,300)}
-      ctx.globalAlpha=.4;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(X,Y+15,66,4,0,0,7);ctx.fill();ctx.globalAlpha=1;
-      ctx.drawImage(I.wagon,X-68,Y-72);
+      /* 짐마차는 뺌 (상인 뒤를 비워 둠) */
       ctx.drawImage(I.crate,X-92,Y-4);ctx.drawImage(I.sack,X-78,Y+4);ctx.drawImage(I.pole,X+88,Y-26);ctx.drawImage(I.barrel,X+106,Y+2);
       ctx.drawImage(I.sign,X-116,Y-16);ctx.font='8px "Do Hyeon",sans-serif';ctx.textAlign='center';ctx.fillStyle='#1e140e';ctx.fillText('상점',X-100.5,Y-5.5);ctx.fillStyle='#f2c14e';ctx.fillText('상점',X-101,Y-6);
       ctx.globalAlpha=.4;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(X+58,Y+21,12,3,0,0,7);ctx.fill();ctx.globalAlpha=1;
